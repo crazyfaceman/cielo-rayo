@@ -1,6 +1,6 @@
 name: Rayos
 # El cron de GitHub no es confiable (a veces no corre por horas). Por eso cada ejecución
-# trabaja ~5 h 40 min actualizando cada 3 minutos y al terminar se relanza sola.
+# trabaja ~5 h 40 min (cada 3 min si hay rayos en Chile, cada 15 si no) y al terminar se relanza sola.
 # El cron queda solo de respaldo, para reanudar la cadena si alguna vez se corta.
 on:
   schedule:
@@ -26,12 +26,16 @@ jobs:
       - name: Actualizar cada 3 minutos
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view live >/dev/null 2>&1 || gh release create live --title "Rayos en vivo" --notes "Se actualiza cada 3 minutos. Datos: NOAA GOES-19 GLM (dominio público)."
+          gh release view live >/dev/null 2>&1 || gh release create live --title "Rayos en vivo" --notes "Se actualiza cada 3 minutos con tormenta en Chile y cada 15 sin rayos. Datos: NOAA GOES-19 GLM (dominio público)."
           end=$((SECONDS + 340*60))
           while [ $SECONDS -lt $end ]; do
             t0=$SECONDS
             if python fetch_glm.py rayos.json; then gh release upload live rayos.json --clobber || true; fi
-            left=$((180 - (SECONDS - t0))); [ $left -gt 0 ] && sleep $left
+            # Modo inteligente: con rayos en Chile en los últimos 20 min, cada 3 min; sin rayos, cada 15 min.
+            every=900
+            python -c "import json,time,sys; c=json.load(open('rayos.json')).get('cells',[]); sys.exit(0 if any(x[3]>time.time()-1200 for x in c) else 1)" 2>/dev/null && every=180
+            echo "Siguiente revisión en $((every/60)) min"
+            left=$((every - (SECONDS - t0))); [ $left -gt 0 ] && sleep $left
           done
       - name: Relanzar
         if: always()
