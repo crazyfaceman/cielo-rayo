@@ -54,10 +54,7 @@ def flashes(key, raw):
     with netCDF4.Dataset("f", memory=raw) as ds:
         lat = np.asarray(ds.variables["flash_lat"][:], dtype=float)
         lon = np.asarray(ds.variables["flash_lon"][:], dtype=float)
-        # Solo rayos de buena calidad (0 = bueno): descarta reflejos del sol y otras falsas detecciones.
-        q = ds.variables.get("flash_quality_flag")
-        good = np.asarray(q[:]) == 0 if q is not None else np.ones(lat.shape, bool)
-    ok = good & (lat >= LAT_MIN) & (lat <= LAT_MAX) & (lon >= LON_MIN) & (lon <= LON_MAX)
+    ok = (lat >= LAT_MIN) & (lat <= LAT_MAX) & (lon >= LON_MIN) & (lon <= LON_MAX)
     t = int(start_of(key).timestamp())
     return [[round(a, 3), round(b, 3), t] for a, b in zip(lat[ok], lon[ok])]
 
