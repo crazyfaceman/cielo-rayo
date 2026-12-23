@@ -34,6 +34,9 @@ jobs:
             # Modo inteligente: con rayos en Chile en los últimos 20 min, cada 3 min; sin rayos, cada 15 min.
             every=900
             python -c "import json,time,sys; c=json.load(open('rayos.json')).get('cells',[]); sys.exit(0 if any(x[3]>time.time()-1200 for x in c) else 1)" 2>/dev/null && every=180
+            # Historial de 7 días: usa solo el tiempo libre de la vuelta y nunca detiene los rayos en vivo.
+            spare=$(( (every - (SECONDS - t0)) * 6 / 10 ))
+            if [ $spare -gt 20 ]; then timeout $((spare + 60)) python history.py $spare || true; fi
             echo "Siguiente revisión en $((every/60)) min"
             left=$((every - (SECONDS - t0))); [ $left -gt 0 ] && sleep $left
           done

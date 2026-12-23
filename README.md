@@ -6,3 +6,7 @@ Cada 5 minutos se publica `rayos.json` en el release `live`:
 `https://github.com/crazyfaceman/cielo-rayo/releases/download/live/rayos.json`
 
 Formato: `{"generated": epoch, "cells": [[lat, lon, cantidad, epoch], ...]}` — rayos de los últimos ~40 minutos agrupados en celdas de ~4 km.
+
+## Historial (7 días)
+
+`https://github.com/crazyfaceman/cielo-rayo/releases/download/historial/rayos-AAAA-MM-DD.json.gz` (un archivo por día UTC; formato en `history.py`).
