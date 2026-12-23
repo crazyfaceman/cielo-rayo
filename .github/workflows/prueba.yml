@@ -1,0 +1,15 @@
+name: Prueba historial
+on: { push: { branches: [ prueba-historial ] } }
+permissions: { contents: write }
+jobs:
+  h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python history.py 240; ls -la hist; echo "--- segunda vuelta"; python history.py 5400; ls -la hist
