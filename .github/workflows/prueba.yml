@@ -9,11 +9,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
-      - run: |
-          for i in 1 2 3 4 5; do time timeout 90 python nubes.py && break; sleep 40; done; ls -la nubes.bin.gz
-          python - <<'PY'
-          import gzip,json,numpy as np
-          b=gzip.open('nubes.bin.gz').read(); k=b.index(b'\n'); h=json.loads(b[:k]); g=np.frombuffer(b[k+1:],np.uint8).reshape(h['rows'],h['cols']); print(h)
-          for n,la,lo in [("Quilaco",-39.335,-71.815),("Pucon",-39.2725,-71.978),("Temuco",-38.739,-72.598),("Santiago",-33.45,-70.66),("Antofagasta",-23.65,-70.4),("P.Arenas",-53.16,-70.9)]:
-              i=round((h['lat0']-la)/h['step']); j=round((lo-h['lon0'])/h['step']); print("SITIO",n); print(g[i-3:i+4,j-3:j+4])
-          PY
+      - run: timeout 500 python -u prueba_dia.py
