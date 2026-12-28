@@ -2,7 +2,8 @@
 Nubes sobre Chile desde el satélite GOES-19 (NOAA ABI, dominio público), cada 10 minutos.
 Une la máscara de nubes (ABI-L2-ACMF) con el espesor óptico (ABI-L2-CODF).
 Escribe nubes.bin.gz: una línea JSON {"gen","t","lat0","lon0","step","rows","cols"} y luego rows*cols bytes
-(de norte a sur, de oeste a este): 0 sin dato · 1 despejado · 2 nube delgada (deja pasar el sol) · 3 nube densa.
+(de norte a sur, de oeste a este): 0 sin dato · 1 despejado · 2 nube alta y delgada (deja pasar el sol) · 3 nube densa
+· 4 nube baja y delgada (tapa a medias). La altura viene de ABI-L2-ACHAF.
 Uso: python nubes.py            una vez, sin subir
      python nubes.py --loop N   durante N segundos: cada imagen nueva se sube al release "live"
 """
@@ -20,6 +21,7 @@ from fetch_glm import download, list_keys, start_of
 
 OUT = "nubes.bin.gz"
 LAT0, LAT1, LON0, LON1, STEP = -17.0, -56.5, -76.5, -66.0, 0.03
+HIGH = 5000.0   # m: sobre esto, la nube delgada es un cirro
 THIN = 3.6      # espesor óptico bajo el cual la nube es delgada (criterio ISCCP para cirros)
 UTC = dt.timezone.utc
 
@@ -78,12 +80,17 @@ def build():
     g = np.where(np.isnan(mask), 0, np.where(mask > 0.5, 3, 1)).astype(np.uint8)
     if ck and (c := download(ck)[1]) is not None:
         cod, _ = sample(c, "COD")
-        g[(g == 3) & (cod < THIN)] = 2               # sin espesor conocido queda como densa
+        thin = (g == 3) & (cod < THIN)               # sin espesor conocido queda como densa
+        g[thin] = 4
+        hk = latest("ABI-L2-ACHAF", t)
+        if hk and (hr := download(hk)[1]) is not None:
+            ht, _ = sample(hr, "HT")
+            g[thin & (ht >= HIGH)] = 2
     head = {"gen": int(time.time()), "t": int(t.timestamp()) + 300, "lat0": LAT0, "lon0": LON0, "step": STEP, "rows": g.shape[0], "cols": g.shape[1]}
     with gzip.open(OUT, "wb", compresslevel=9) as f:
         f.write((json.dumps(head, separators=(",", ":")) + "\n").encode()); f.write(g.tobytes())
     n = g.size
-    print(f"Nubes {t:%H:%M} UTC: despejado {100 * (g == 1).sum() // n} %, delgada {100 * (g == 2).sum() // n} %, densa {100 * (g == 3).sum() // n} %, sin dato {100 * (g == 0).sum() // n} %", flush=True)
+    print(f"Nubes {t:%H:%M} UTC: despejado {100 * (g == 1).sum() // n} %, delgada {100 * (g == 2).sum() // n} %, densa {100 * (g == 3).sum() // n} %, baja delgada {100 * (g == 4).sum() // n} %, sin dato {100 * (g == 0).sum() // n} %", flush=True)
     return t
 
 
