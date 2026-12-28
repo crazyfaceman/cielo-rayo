@@ -28,8 +28,11 @@ jobs:
         run: |
           gh release view live >/dev/null 2>&1 || gh release create live --title "Rayos en vivo" --notes "Se actualiza cada 3 minutos con tormenta en Chile y cada 15 sin rayos. Datos: NOAA GOES-19 GLM (dominio público)."
           end=$((SECONDS + 340*60))
+          # Nubes (cada 10 min) en un proceso aparte: si falla o se demora, los rayos en vivo siguen igual.
+          python nubes.py --loop $((340*60)) & nubes=$!
           while [ $SECONDS -lt $end ]; do
             t0=$SECONDS
+            kill -0 $nubes 2>/dev/null || { python nubes.py --loop $((end - SECONDS)) & nubes=$!; }
             if python fetch_glm.py rayos.json; then gh release upload live rayos.json --clobber || true; fi
             # Modo inteligente: con rayos en Chile en los últimos 20 min, cada 3 min; sin rayos, cada 15 min.
             every=900
@@ -40,6 +43,7 @@ jobs:
             echo "Siguiente revisión en $((every/60)) min"
             left=$((every - (SECONDS - t0))); [ $left -gt 0 ] && sleep $left
           done
+          kill $nubes 2>/dev/null || true
       - name: Relanzar
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
