@@ -10,3 +10,7 @@ Formato: `{"generated": epoch, "cells": [[lat, lon, cantidad, epoch], ...]}` —
 ## Historial (7 días)
 
 `https://github.com/crazyfaceman/cielo-rayo/releases/download/historial/rayos-AAAA-MM-DD.json.gz` (un archivo por día UTC; formato en `history.py`).
+
+## Nubes
+
+`https://github.com/crazyfaceman/cielo-rayo/releases/download/live/nubes.bin.gz` (cada 10 min; formato en `nubes.py`).
